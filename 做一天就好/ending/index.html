@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+      name="viewport"
+    />
+    <link rel="icon" type="image/png" href="../img/icon.png" />
+    <title>做一天就好</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Huninn&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link href="style.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="stage">
+        <img
+          alt=""
+          class="abs star"
+          src="assets/星星.png"
+          style="left: 726px; top: 429px; --d: 0.1s"
+        />
+        <img
+          alt=""
+          class="abs star"
+          src="assets/星星.png"
+          style="left: 968px; top: 331px; --d: 0.45s"
+        />
+        <img
+          alt=""
+          class="abs star"
+          src="assets/星星.png"
+          style="left: 1210px; top: 429px; --d: 0.8s"
+        />
+        <img
+          alt="兔子角色"
+          class="abs character"
+          src="assets/兔子角色.png"
+        /><canvas class="abs" height="1120" id="crown" width="1600"></canvas>
+        <img class="abs stamp" src="assets/結算圖樣.png" alt="1 Cooking God" />
+        <div class="abs review">
+          <img src="assets/歐米雞評語.png" alt="歐米雞" />
+          <p id="tx" aria-label="入口即化的冰淇淋，出餐速度快，有機會二訪"></p>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
