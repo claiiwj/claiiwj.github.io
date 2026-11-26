@@ -15,36 +15,49 @@
     <link href="style.css" rel="stylesheet" />
   </head>
   <body>
+    <audio src="../audio/ending-score.mp3" autoplay loop></audio>
+    <audio id="starDropAudio" src="../audio/star-drop.mp3" preload="auto"></audio>
     <div id="wrap">
       <div id="stage">
         <img
           alt=""
           class="abs star"
           src="assets/星星.png"
-          style="left: 726px; top: 429px; --d: 0.1s"
+          style="left: 615px; top: 790px; --d: 0.1s"
         />
         <img
           alt=""
           class="abs star"
           src="assets/星星.png"
-          style="left: 968px; top: 331px; --d: 0.45s"
+          style="left: 960px; top: 725px; --d: 0.45s"
         />
         <img
           alt=""
           class="abs star"
           src="assets/星星.png"
-          style="left: 1210px; top: 429px; --d: 0.8s"
+          style="left: 1305px; top: 790px; --d: 0.8s"
         />
-        <img
-          alt="兔子角色"
-          class="abs character"
-          src="assets/兔子角色.png"
-        /><canvas class="abs" height="1120" id="crown" width="1600"></canvas>
-        <img class="abs stamp" src="assets/結算圖樣.png" alt="1 Cooking God" />
-        <div class="abs review">
-          <img src="assets/歐米雞評語.png" alt="歐米雞" />
-          <p id="tx" aria-label="入口即化的冰淇淋，出餐速度快，有機會二訪"></p>
+        <canvas class="abs" height="1120" id="crown" width="1600"></canvas>
+        <canvas
+          aria-label="玩家完成的冰淇淋"
+          class="abs icecream-model"
+          id="finished-icecream"
+        ></canvas>
+        <img class="abs stamp" src="assets/Cooking god.png" alt="1 Cooking God" />
+        <div
+          aria-label="顧客評語輪播"
+          class="abs review-carousel"
+          id="review-carousel"
+        >
+          <div class="review-track" id="review-track"></div>
         </div>
+        <a
+          aria-label="重新開始遊戲"
+          class="abs restart-button"
+          href="../index.html"
+        >
+          <img src="assets/重新開始_按鍵.png" alt="重新開始" />
+        </a>
       </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>

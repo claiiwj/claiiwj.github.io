@@ -7,6 +7,20 @@
 const sceneStart = document.getElementById("sceneStart");
 const startBtn = document.getElementById("startBtn");
 const startVideo = document.getElementById("startVideo");
+const startAudio = document.getElementById("startAudio");
+
+function playStartAudio() {
+  if (startAudio.paused) {
+    startAudio.play().catch((error) => {
+      if (error.name !== "NotAllowedError") {
+        console.warn("開頭音效播放失敗", error);
+      }
+    });
+  }
+}
+
+playStartAudio();
+sceneStart.addEventListener("click", playStartAudio, { capture: true, once: true });
 
 setTimeout(() => {
   startBtn.classList.add("is-ready");
@@ -201,14 +215,20 @@ const dialogues = [
   { name: "丘丘鈴", text: "(走進去看看...)" },
   { name: "丘丘鈴", text: "沒有店員嗎???" },
   { name: "丘丘鈴", text: "......如果我偷拿一點點現金...應該不會被發現吧..." },
-  { name: "", text: "(叮咚）糟糕怎麼突然有客人!?!?!?絕對不能被他發現我是小偷" },
+  { name: "丘丘鈴", text: "糟糕怎麼突然有客人!?!?!?絕對不能被他發現我是小偷\n（叮咚）" },
 ];
 
 const sceneTwo = document.getElementById("sceneTwo");
+const dialogueSceneVideo = document.getElementById("dialogueSceneVideo");
+const dialogueInteriorVideo = document.getElementById("dialogueInteriorVideo");
+const dialogueFootsteps = document.getElementById("dialogueFootsteps");
+const dialogueBlink = document.getElementById("dialogueBlink");
+const dialogueShopImage = document.getElementById("dialogueShopImage");
 const speakerName = document.getElementById("speakerName");
 const dialogueText = document.getElementById("dialogueText");
 const nextIndicator = document.getElementById("nextIndicator");
 
+let isDialogueTransitioning = true;
 let currentIndex = 0;
 let charIndex = 0;
 let isTyping = false;
@@ -226,7 +246,11 @@ function transitionToSceneTwo() {
   sceneOne.classList.add("hidden");
 
   setTimeout(() => {
+    dialogueSceneVideo.hidden = false;
+    dialogueSceneVideo.play().catch((error) => console.warn("場景影片播放失敗", error));
+    dialogueFootsteps.play().catch((error) => console.warn("腳步聲播放失敗", error));
     typeDialogue(currentIndex);
+    isDialogueTransitioning = false;
   }, 350);
 }
 
@@ -263,14 +287,64 @@ function finishTyping() {
   nextIndicator.classList.add("show");
 }
 
+function animateDialogueEyelids(opening) {
+  const openPositions = ["translateY(-100%)", "translateY(100%)"];
+  return Array.from(dialogueBlink.children, (eyelid, index) =>
+    eyelid.animate(
+      [{ transform: openPositions[index] }, { transform: "translateY(0)" }],
+      {
+        duration: opening ? 850 : 650,
+        direction: opening ? "reverse" : "normal",
+        easing: "ease-in-out",
+        fill: "forwards",
+      },
+    ),
+  );
+}
+
+async function transitionDialogueWithEyelids(index) {
+  isDialogueTransitioning = true;
+  dialogueBlink.hidden = false;
+
+  const leavingWalkingView = index === 2;
+  const enteringShopView = index === 3;
+  const leavingShopView = index === 4;
+  const enteringInteriorView = index === 5;
+  const closeAnimations =
+    enteringShopView || enteringInteriorView ? [] : animateDialogueEyelids(false);
+  await Promise.all(closeAnimations.map((animation) => animation.finished));
+
+  if (leavingWalkingView) {
+    dialogueSceneVideo.pause();
+    dialogueFootsteps.pause();
+    dialogueSceneVideo.hidden = true;
+  }
+  dialogueShopImage.hidden = !enteringShopView;
+  if (enteringInteriorView) {
+    dialogueInteriorVideo.hidden = false;
+    dialogueInteriorVideo.play().catch((error) => console.warn("店內影片播放失敗", error));
+  }
+  typeDialogue(index);
+
+  const openAnimations =
+    leavingWalkingView || leavingShopView ? [] : animateDialogueEyelids(true);
+  await Promise.all(openAnimations.map((animation) => animation.finished));
+
+  dialogueBlink.hidden = true;
+  [...closeAnimations, ...openAnimations].forEach((animation) => animation.cancel());
+  isDialogueTransitioning = false;
+}
+
 sceneTwo.addEventListener("click", () => {
-  if (isFinished) return;
+  if (isFinished || isDialogueTransitioning) return;
 
   if (isTyping) {
     finishTyping();
   } else {
     currentIndex++;
-    if (currentIndex < dialogues.length) {
+    if (currentIndex >= 2 && currentIndex <= 5) {
+      transitionDialogueWithEyelids(currentIndex);
+    } else if (currentIndex < dialogues.length) {
       typeDialogue(currentIndex);
     } else {
       isFinished = true;
@@ -325,6 +399,8 @@ function getCustomerOrders() {
 }
 
 const sceneThree = document.getElementById("sceneThree");
+const storeChime = document.getElementById("storeChime");
+const orderAudio = document.getElementById("orderAudio");
 const doorOverlay = document.getElementById("doorOverlay");
 const customerSpeechWrapper = document.getElementById("customerSpeechWrapper");
 const orderDialogueText = document.getElementById("orderDialogueText");
@@ -338,12 +414,26 @@ let isOrderFinished = false;
 let orderTypingTimer = null;
 const orderTypingSpeed = 55;
 
+function playOrderAudio() {
+  orderAudio.play().catch((error) => console.warn("點餐音效播放失敗", error));
+}
+
+storeChime.addEventListener("ended", () => {
+  if (!isOrderFinished) playOrderAudio();
+});
+
 function transitionToSceneThree() {
+  startAudio.pause();
   chooseCustomerOrder();
   sceneThree.classList.remove("hidden");
+  storeChime.play().catch((error) => {
+    console.warn("叮咚音效播放失敗", error);
+    if (!isOrderFinished) playOrderAudio();
+  });
 
   setTimeout(() => {
     sceneTwo.classList.add("hidden");
+    dialogueInteriorVideo.pause();
     doorOverlay.classList.add("open");
 
     setTimeout(() => {
@@ -398,6 +488,7 @@ sceneThree.addEventListener("click", () => {
 });
 
 function transitionToIceCreamRules() {
+  storeChime.pause();
   document.body.style.backgroundColor = "#fdfbe4";
   sceneThree.classList.add("hidden");
   showScreen(rulesScreen);
@@ -505,6 +596,9 @@ const rulesScreen = document.getElementById("rules-screen");
 const gameScreen = document.getElementById("game-screen");
 const completionScreen = document.getElementById("completion-screen");
 const decorateScreen = document.getElementById("decorate-screen");
+const toppingPop = document.getElementById("toppingPop");
+const serveDing = document.getElementById("serveDing");
+const policeFailAlarm = document.getElementById("policeFailAlarm");
 const startIceCreamBtn = document.getElementById("start-icecream-btn");
 const nextStageBtn = document.getElementById("next-stage-btn");
 const playArea = document.getElementById("play-area");
@@ -843,6 +937,8 @@ function dropIceCreamLayer(flavorKey, grade, roundNum) {
     targetY,
     isFalling: true,
     verticalClipPlanes: clipPlanes,
+    flavor: activeFlavor,
+    grade,
   };
 
   layerObj.traverse((child) => {
@@ -1068,6 +1164,8 @@ function lockFlavorSelection() {
   });
 }
 
+const iceCreamPop = document.getElementById("iceCreamPop");
+
 playArea.addEventListener("click", () => {
   if (!state.isPlayingRound || !state.isGameActive) return;
 
@@ -1096,6 +1194,8 @@ playArea.addEventListener("click", () => {
   state.results.push(grade);
   showJudgmentText(grade);
   dropIceCreamLayer(state.selectedFlavor, grade, state.round);
+  iceCreamPop.currentTime = 0;
+  iceCreamPop.play().catch((error) => console.warn("擠冰淇淋音效播放失敗", error));
 
   setTimeout(() => {
     if (!state.isGameActive) return;
@@ -1280,6 +1380,8 @@ function preloadToppingModels() {
         (gltf) => {
           const wrapper = normalizeToppingModel(gltf.scene, 0.36);
           dimToppingMaterials(wrapper, key);
+          wrapper.userData.modelPath = path.replace(/^\.\//, "");
+          wrapper.userData.toppingType = key;
           loadedToppings[key].push(wrapper);
         },
         undefined,
@@ -1750,6 +1852,9 @@ function attachToppingToIceCream(type, template, worldPoint, worldNormal) {
 
   placedToppings.push(toppingObj);
 
+  toppingPop.currentTime = 0;
+  toppingPop.play().catch((error) => console.warn("放配料音效播放失敗", error));
+
   decorateState.counts[type] = (decorateState.counts[type] || 0) + 1;
   updateTraySlotStates();
 }
@@ -1772,6 +1877,8 @@ function triggerPoliceAlarm() {
   decorateState.isAlarmActive = true;
   decorateState.isHiding = false;
   policeAlarmOverlay.classList.remove("hidden");
+  orderAudio.pause();
+  policeFailAlarm.play().catch((error) => console.warn("警鈴播放失敗", error));
 
   if (decorateState.draggingPreviewMesh && scene) {
     scene.remove(decorateState.draggingPreviewMesh);
@@ -1799,6 +1906,8 @@ function triggerPoliceAlarm() {
     policeAlarmOverlay.classList.add("hidden");
     hideStateOverlay.classList.add("hidden");
 
+    stopPoliceAlarmAudio();
+    playOrderAudio();
     scheduleNextPoliceAlarm();
   }, 5000);
 }
@@ -1826,7 +1935,14 @@ function handlePoliceCaughtFail() {
   decorateFailModal.classList.remove("hidden");
 }
 
+function stopPoliceAlarmAudio() {
+  policeFailAlarm.pause();
+  policeFailAlarm.currentTime = 0;
+}
+
 decorateFailRestartBtn.addEventListener("click", () => {
+  stopPoliceAlarmAudio();
+  playOrderAudio();
   decorateFailModal.classList.add("hidden");
   startIceCreamGame();
 });
@@ -1834,11 +1950,15 @@ decorateFailRestartBtn.addEventListener("click", () => {
 serveBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   if (decorateState.isHiding) return;
-  finishDecoration();
+  finishDecoration({ playServeDing: true });
 });
 
-function finishDecoration() {
+async function finishDecoration({ playServeDing = false } = {}) {
   if (!decorateState.isActive) return;
+  if (decorateState.isAlarmActive) {
+    stopPoliceAlarmAudio();
+    if (playServeDing) playOrderAudio();
+  }
 
   decorateState.isActive = false;
   clearDecorateTimers();
@@ -1855,10 +1975,60 @@ function finishDecoration() {
     stage1: { layers: state.results },
     stage2: { missing },
   };
+  const completedModel = {
+    rotationY: iceCreamGroup.rotation.y,
+    cup: staticCupMesh
+      ? {
+          position: staticCupMesh.position.toArray(),
+          scale: staticCupMesh.scale.toArray(),
+        }
+      : null,
+    layers: activeLayers.map((layer) => ({
+      flavor: layer.userData.flavor,
+      grade: layer.userData.grade,
+      position: layer.position.toArray(),
+      clipPlanes: layer.userData.verticalClipPlanes.map((plane) => ({
+        normal: plane.normal.toArray(),
+        constant:
+          plane.constant + plane.normal.dot(iceCreamGroup.position),
+      })),
+    })),
+    toppings: placedToppings
+      .map((topping) => {
+        const modelPath = topping.userData.modelPath;
+        if (!modelPath) {
+          console.error("完成的配料缺少模型路徑，無法在結算頁重建。", topping);
+          return null;
+        }
+        return {
+          modelPath,
+          toppingType: topping.userData.toppingType,
+          position: topping.position.toArray(),
+          quaternion: topping.quaternion.toArray(),
+          scale: topping.scale.toArray(),
+        };
+      })
+      .filter(Boolean),
+  };
+  try {
+    sessionStorage.setItem(
+      "icecream_finished_model",
+      JSON.stringify(completedModel),
+    );
+  } catch (error) {
+    console.error("無法保存完成的冰淇淋模型資料。", error);
+  }
   const ending = new URL("./ending/index.html", window.location.href);
   ending.hash = new URLSearchParams({
     score: JSON.stringify(score),
   }).toString();
+  if (playServeDing) {
+    serveDing.play().catch((error) => console.warn("出餐音效播放失敗", error));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    serveDing.pause();
+  }
+
+  orderAudio.pause();
   window.location.assign(ending.href);
 }
 

@@ -68,16 +68,6 @@ body {
   padding: 0;
 }
 
-.game-logo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  pointer-events: none;
-}
-
 .start-btn {
   position: absolute;
   bottom: 8%;
@@ -225,6 +215,38 @@ body {
   z-index: 5;
 }
 
+.dialogue-scene-video,
+.dialogue-scene-image,
+.dialogue-blink {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dialogue-scene-video,
+.dialogue-scene-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dialogue-blink {
+  z-index: 4;
+  overflow: hidden;
+}
+
+.dialogue-blink > div {
+  position: absolute;
+  inset: 0 0 49%;
+  background: #000;
+  transform: translateY(-100%);
+}
+
+.dialogue-blink > div:last-child {
+  inset: 49% 0 0;
+  transform: translateY(100%);
+}
+
 .scene-two .name-tag {
   background-color: #ffe869;
   color: #1a1a1a;
@@ -236,6 +258,7 @@ body {
 }
 
 .scene-two .dialogue-text {
+  white-space: pre-line;
   color: #111111;
 }
 
@@ -928,6 +951,12 @@ body {
   inset: 0;
   z-index: 80;
   pointer-events: none;
+}
+
+#police-alarm-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: radial-gradient(
     circle,
     rgba(255, 0, 0, 0.12) 35%,
@@ -939,6 +968,52 @@ body {
 
 #police-alarm-overlay.hidden {
   display: none;
+}
+
+.police-car-gif {
+  position: absolute;
+  left: 0;
+  bottom: 8%;
+  width: clamp(160px, 24vw, 360px);
+  height: auto;
+  max-height: 34vh;
+  object-fit: contain;
+  opacity: 1;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.35));
+  animation: policeCarPass 4s linear both;
+}
+
+.police-warning-image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: min(42vw, 520px);
+  max-width: 80vw;
+  max-height: 45vh;
+  height: auto;
+  object-fit: contain;
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  animation: policeWarningBlink 0.55s infinite alternate ease-in-out;
+}
+
+@keyframes policeCarPass {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(calc(-100vw - 100%));
+  }
+}
+
+@keyframes policeWarningBlink {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes redAlarmPulse {
@@ -958,7 +1033,7 @@ body {
   background: rgba(15, 18, 28, 0.68);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   pointer-events: all;
   transition: opacity 0.2s ease;
@@ -969,12 +1044,17 @@ body {
 }
 
 .hide-status-badge {
+  position: absolute;
+  top: 75%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   background: rgba(255, 255, 255, 0.92);
   color: #333;
   padding: 14px 32px;
   border-radius: 30px;
   font-size: 1.3rem;
   font-weight: 900;
+  white-space: nowrap;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 

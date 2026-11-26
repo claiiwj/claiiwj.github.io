@@ -18,16 +18,12 @@
   <body>
     <!-- ================= 第零幕：開始遊戲畫面 ================= -->
     <div class="scene scene-start" id="sceneStart">
+      <audio id="startAudio" src="./audio/start-intro.mp3" autoplay loop></audio>
       <video class="bg-video" id="startVideo" autoplay loop muted playsinline>
-        <!-- <source src="./video/your-video.mp4" type="video/mp4" /> -->
+        <source src="./video/start-intro.mp4" type="video/mp4" />
       </video>
 
       <div class="start-content">
-        <img
-          src="./img/開場動畫.gif"
-          alt="做一天就好 LET'S GO ICE CREAM"
-          class="game-logo"
-        />
         <button type="button" class="start-btn" id="startBtn">
           <img src="./img/start按鍵_02.png" alt="start" />
         </button>
@@ -50,6 +46,18 @@
 
     <!-- ================= 第二幕：丘丘鈴劇本對話 ================= -->
     <div class="scene scene-two hidden" id="sceneTwo">
+      <audio id="dialogueFootsteps" src="./audio/dialogue-footsteps.mp3" preload="auto" loop></audio>
+      <video class="dialogue-scene-video" id="dialogueSceneVideo" muted loop playsinline preload="auto" hidden>
+        <source src="./video/dialogue-scene.mp4" type="video/mp4" />
+      </video>
+      <video class="dialogue-scene-video" id="dialogueInteriorVideo" muted loop playsinline preload="auto" hidden>
+        <source src="./video/dialogue-shop-interior.mp4" type="video/mp4" />
+      </video>
+      <img class="dialogue-scene-image" id="dialogueShopImage" src="./img/dialogue-shop.png" alt="" hidden />
+      <div class="dialogue-blink" id="dialogueBlink" aria-hidden="true" hidden>
+        <div></div>
+        <div></div>
+      </div>
       <div class="dialogue-wrapper">
         <div class="name-tag" id="speakerName">丘丘鈴</div>
         <div class="dialogue-box">
@@ -61,6 +69,9 @@
 
     <!-- ================= 第三幕：開門轉場 + 客人點餐畫面 ================= -->
     <div class="scene scene-three hidden" id="sceneThree">
+      <audio id="storeChime" src="./audio/store-chime.mp3" preload="auto"></audio>
+      <audio id="orderAudio" src="./audio/customer-order.mp3" preload="auto" loop></audio>
+
       <div class="order-bg-layer">
         <img
           src="./img/OMg.png"
@@ -116,6 +127,7 @@
 
     <!-- ================= 第五幕：製作冰淇淋主畫面 ================= -->
     <div id="game-screen" class="screen">
+      <audio id="iceCreamPop" src="./audio/icecream-pop.mp3" preload="auto"></audio>
       <img id="game-screen-bg" src="./img/擠冰_背景.png" alt="製作頁面背景圖" />
 
       <div class="flavor-controls">
@@ -204,8 +216,23 @@
 
     <!-- ================= 第七幕：裝飾冰淇淋頁面 ================= -->
     <div id="decorate-screen" class="screen">
+      <audio id="toppingPop" src="./audio/topping-pop.mp3" preload="auto"></audio>
+      <audio id="serveDing" src="./audio/serve-ding.mp3" preload="auto"></audio>
+      <audio id="policeFailAlarm" src="./audio/police-fail-alarm.mp3" preload="auto" loop></audio>
       <!-- 紅色警鈴臨檢全螢幕閃爍遮罩 -->
-      <div id="police-alarm-overlay" class="hidden"></div>
+      <div id="police-alarm-overlay" class="hidden">
+        <img
+          class="police-warning-image"
+          src="./img/有警察時警告.png"
+          alt="有警察時請躲避"
+        />
+        <img
+          class="police-car-gif"
+          src="./img/警車燈_1.gif"
+          alt=""
+          aria-hidden="true"
+        />
+      </div>
 
       <!-- 躲避狀態壓暗遮罩 -->
       <div id="hide-state-overlay" class="hidden">

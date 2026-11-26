@@ -25,74 +25,70 @@ body {
   width: 1920px;
   height: 1080px;
   overflow: hidden;
-  background:
-    url("assets/粉色底板.png") center bottom / 100% auto no-repeat,
-    #fffbe3 url("assets/背景.png") center / 100% 100% no-repeat;
+  background: #fffbe3 url("assets/背景.png") center / 100% 100% no-repeat;
   font-family: "Huninn", "jf open 粉圓", sans-serif;
   color: var(--ink);
 }
 .abs {
   position: absolute;
 }
-.character {
-  left: 838px;
-  top: 496px;
-  width: 311px;
-  height: auto;
-  z-index: 3;
-  pointer-events: none;
-}
-#stage.learner .character,
-#stage.zero-star .character {
-  /* The supplied sprite is sideways with transparent padding. */
-  left: 1295px;
-  top: 423px;
-  width: 934px;
-  transform: rotate(90deg);
-  transform-origin: top left;
-}
-.review {
-  left: -47.1px;
-  top: 723px;
-  width: 872px;
-  height: auto;
+.review-carousel {
+  left: 24px;
+  top: 190px;
+  width: 461px;
+  height: 790px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
   z-index: 7;
-  opacity: 0;
-  transform: translateY(20px);
-  transition:
-    opacity 0.6s,
-    transform 0.6s;
   pointer-events: none;
 }
-.learner .review {
-  left: 1.9px;
-  top: 719px;
+.review-track {
+  display: flex;
+  flex-direction: column;
+  height: 200%;
+  animation: review-scroll 25s linear infinite;
 }
-.zero-star .review {
-  left: -13.2px;
-  top: 719px;
+.review-slide {
+  display: grid;
+  flex: 0 0 10%;
+  place-items: center;
+  height: 10%;
 }
-.review.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-.review img {
+.review-slide img {
   display: block;
   width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
 }
-#tx {
-  position: absolute;
-  left: 46%;
-  top: 41%;
-  width: 41%;
-  height: 15%;
-  margin: 0;
-  padding: 2px 15px;
-  background: linear-gradient(#f0ebef, #efebec);
-  color: #171313;
-  font-size: 20px;
-  line-height: 1.25;
-  white-space: pre-line;
+@keyframes review-scroll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+.icecream-model {
+  right: -50px;
+  top: 330px;
+  width: 620px;
+  height: 620px;
+  z-index: 4;
+  pointer-events: none;
+  filter: saturate(0.8);
+  transform: rotate(-6deg);
+  transform-origin: center;
 }
 .star {
   width: 190px;
@@ -100,11 +96,25 @@ body {
   object-fit: contain;
   margin: -95px 0 0 -95px;
   opacity: 0;
+  filter: brightness(1.12) drop-shadow(0 0 8px #fff36a)
+    drop-shadow(0 0 18px #ffca28);
   z-index: 2;
   will-change: transform;
 }
 .star.go {
-  animation: drop 1.15s cubic-bezier(0.3, 0, 0.5, 1) var(--d) forwards;
+  animation:
+    drop 1.15s cubic-bezier(0.3, 0, 0.5, 1) var(--d) forwards,
+    star-glow 1.8s ease-in-out 2s infinite alternate;
+}
+@keyframes star-glow {
+  from {
+    filter: brightness(1.08) drop-shadow(0 0 6px #fff36a)
+      drop-shadow(0 0 12px #ffca28);
+  }
+  to {
+    filter: brightness(1.18) drop-shadow(0 0 14px #fff36a)
+      drop-shadow(0 0 28px #ffca28);
+  }
 }
 @keyframes drop {
   0% {
@@ -130,17 +140,19 @@ body {
 }
 #crown {
   z-index: 6;
-  left: 650px;
-  top: 253px;
+  left: 640px;
+  top: -2px;
   width: 670px;
   height: 480px;
   pointer-events: none;
   opacity: 0;
   transform-origin: 50% 55%;
 }
+#stage.god-star #crown {
+  top: 33px;
+}
 #stage.learner #crown {
-  left: 665px;
-  top: 271px;
+  top: 63px;
 }
 #crown.go {
   animation: cin 0.8s ease-out 1.8s forwards;
@@ -158,13 +170,28 @@ body {
   }
 }
 .stamp {
-  left: 1367px;
-  top: 676px;
-  width: 510px;
+  right: 36px;
+  top: 24px;
+  width: 400px;
   z-index: 8;
   opacity: 0;
   transform-origin: 50% 53%;
   pointer-events: none;
+}
+.restart-button {
+  left: 1340px;
+  bottom: 66px;
+  width: 190px;
+  z-index: 9;
+}
+.restart-button img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.restart-button:focus-visible {
+  outline: 4px solid #5b4140;
+  outline-offset: 4px;
 }
 .stamp.go {
   animation: stamp 0.6s cubic-bezier(0.3, 0, 0.6, 1) 3s forwards;
@@ -192,10 +219,15 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .star.go,
   .stamp.go,
   #crown.go {
     animation-duration: 0.01s;
     animation-delay: 0s;
+  }
+  .star.go {
+    animation: drop 0.01s linear 0s forwards;
+  }
+  .review-track {
+    animation: none;
   }
 }
