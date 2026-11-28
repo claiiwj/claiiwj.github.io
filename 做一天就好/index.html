@@ -163,6 +163,7 @@
         alt="外送訂單：巧克力冰淇淋，三顆櫻桃、兩條脆笛酥、三顆棉花糖"
         hidden
       />
+      <p class="delivery-receipt-hint" id="deliveryReceiptHint" hidden>點按空白處開始製作冰淇淋</p>
       <div class="dialogue-blink" id="reviewBlink" aria-hidden="true" hidden>
         <div></div>
         <div></div>
@@ -444,6 +445,23 @@
         </div>
       </div>
     </div>
+
+    <section class="screen" id="register-screen" aria-label="今日結算過場">
+      <img class="register-background" src="./img/closing-register.jpg" alt="" />
+      <div class="register-opening">
+        <div class="register-drawer" id="registerDrawer">
+          <img src="./img/closing-drawer.png" alt="" />
+          <img class="register-results" id="registerResults" src="./img/today-results.png" alt="今日結算" />
+        </div>
+      </div>
+      <div class="dialogue-wrapper register-dialogue">
+        <div class="name-tag">丘丘鈴</div>
+        <div class="dialogue-box">
+          <p class="dialogue-text" id="registerDialogueText"></p>
+        </div>
+      </div>
+      <audio id="registerDrumRoll" src="./audio/closing-drum-roll.mp3" preload="auto"></audio>
+    </section>
 
     <script src="./js/scoring.js"></script>
     <script src="./js/script.js"></script>

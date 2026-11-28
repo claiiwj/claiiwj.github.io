@@ -66,6 +66,7 @@ let introIndex = 0;
 let autoNextTimeout = null;
 let flowerAnimId = null;
 let isSceneOneActive = false;
+let isIntroTyping = false;
 const AUTO_DELAY = 3000;
 
 let flowers = [];
@@ -172,20 +173,17 @@ function resetTimerBar() {
   timerBar.style.transform = "scaleX(0)";
 }
 
-function showIntroMessage(index) {
+async function showIntroMessage(index) {
   clearTimeout(autoNextTimeout);
-
-  introText.style.opacity = "0";
-  setTimeout(() => {
-    introText.textContent = introMessages[index];
-    introText.style.opacity = "1";
-  }, 120);
-
+  introText.textContent = "";
+  isIntroTyping = true;
+  const startedAt = performance.now();
   resetTimerBar();
 
-  autoNextTimeout = setTimeout(() => {
-    advanceIntro();
-  }, AUTO_DELAY);
+  await typeSceneDialogue(introText, introMessages[index], sceneOne);
+  isIntroTyping = false;
+  const remaining = Math.max(0, AUTO_DELAY - (performance.now() - startedAt));
+  autoNextTimeout = setTimeout(advanceIntro, remaining);
 }
 
 function advanceIntro() {
@@ -201,7 +199,7 @@ function advanceIntro() {
 }
 
 sceneOne.addEventListener("click", () => {
-  advanceIntro();
+  if (!isIntroTyping) advanceIntro();
 });
 
 /* =========================================================
@@ -1566,7 +1564,7 @@ function centerIceCreamInRightZone() {
     : 0.465;
   const timerBarHeight = 36;
   const rightZoneCenterY =
-    (0.41 * (window.innerHeight - timerBarHeight)) / window.innerHeight;
+    (0.46 * (window.innerHeight - timerBarHeight)) / window.innerHeight;
   const targetNdcY = 1 - rightZoneCenterY * 2;
 
   for (let i = 0; i < 4; i++) {
@@ -2089,10 +2087,50 @@ async function finishDecoration({ playServeDing = false } = {}) {
 
   if (isDeliveryOrder) {
     orderAudio.pause();
-    window.location.assign(ending.href);
+    await showRegisterEnding(ending);
     return;
   }
   showCustomerReview(calculateIceCreamStars(score));
+}
+
+async function showRegisterEnding(ending) {
+  const dialogue = document.getElementById("registerDialogueText");
+  const drawer = document.getElementById("registerDrawer");
+  const results = document.getElementById("registerResults");
+  const drumRoll = document.getElementById("registerDrumRoll");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const drumDuration = 4000;
+
+  showScreen(document.getElementById("register-screen"));
+  const typing = typeSceneDialogue(
+    dialogue,
+    "來打開收銀機看看有多少錢可以拿......\n蛤?????!!",
+  );
+  const reveal = drawer.animate(
+    [{ transform: "translateY(-100%)" }, { transform: "translateY(0)" }],
+    { duration: reduceMotion ? 0 : 1450, easing: "ease-out", fill: "forwards" },
+  );
+  await reveal.finished;
+
+  const restingPosition = "translate(-50%, -50%)";
+  const keyframes = reduceMotion
+    ? [{ transform: restingPosition }, { transform: restingPosition }]
+    : [
+        { transform: restingPosition },
+        { transform: restingPosition + " rotate(-18deg) scale(0.82)", offset: 0.18 },
+        { transform: restingPosition + " rotate(26deg) scale(1.12)", offset: 0.34 },
+        { transform: restingPosition + " rotate(380deg) scale(0.58)", offset: 0.68 },
+        { transform: restingPosition + " rotate(354deg) scale(1.08)", offset: 0.87 },
+        { transform: restingPosition + " rotate(360deg) scale(1)" },
+      ];
+  const drumPlayback = drumRoll.play().then(async () => {
+    await new Promise((resolve) => setTimeout(resolve, drumDuration));
+    drumRoll.pause();
+  }).catch((error) => console.warn("結算鼓聲播放失敗", error));
+
+  const animation = results.animate(keyframes, { duration: drumDuration });
+  await Promise.all([animation.finished, typing, drumPlayback]);
+  window.location.assign(ending.href);
 }
 
 function showCustomerReview(earnedStars) {
@@ -2187,15 +2225,21 @@ async function dropDeliveryReceipt() {
     ],
     { duration: 1400 },
   ).finished;
+  const hint = document.getElementById("deliveryReceiptHint");
+  hint.hidden = false;
   sceneThree.addEventListener("click", () => {
     isDeliveryOrder = true;
     receipt.hidden = true;
+    hint.hidden = true;
     transitionToIceCreamRules();
   }, { once: true });
 }
 
 function typeEmptyShopDialogue(text) {
-  const target = document.getElementById("emptyShopDialogueText");
+  return typeSceneDialogue(document.getElementById("emptyShopDialogueText"), text, sceneThree);
+}
+
+function typeSceneDialogue(target, text, skipTarget) {
   const chimePosition = text.indexOf("（叮咚）") + 1;
   let visibleLength = 0;
 
@@ -2209,7 +2253,7 @@ function typeEmptyShopDialogue(text) {
     };
     const finish = () => {
       clearInterval(timer);
-      sceneThree.removeEventListener("click", finish);
+      skipTarget?.removeEventListener("click", finish);
       showText(text.length);
       resolve();
     };
@@ -2217,7 +2261,7 @@ function typeEmptyShopDialogue(text) {
       showText(visibleLength + 1);
       if (visibleLength === text.length) finish();
     }, typingSpeed);
-    sceneThree.addEventListener("click", finish);
+    skipTarget?.addEventListener("click", finish);
   });
 }
 

@@ -54,7 +54,10 @@ for (let index = 0; index < reviewCount * 2; index++) {
   const slide = document.createElement("div");
   const image = document.createElement("img");
   slide.className = "review-slide";
-  image.src = `assets/${reviewCategory}_${imageIndex}.png`;
+  const category = earned === 2 && (imageIndex === 6 || imageIndex === 12)
+    ? "二星匿名"
+    : reviewCategory;
+  image.src = `assets/${category}_${imageIndex}.png`;
   image.alt = index < reviewCount ? `${reviewCategory}第${imageIndex}則` : "";
   if (index >= reviewCount) slide.setAttribute("aria-hidden", "true");
   slide.append(image);

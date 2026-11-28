@@ -183,7 +183,6 @@ body {
 .scene-one .dialogue-text {
   color: #222222;
   font-weight: 500;
-  transition: opacity 0.2s ease;
 }
 
 .scene-one .next-indicator {
@@ -247,17 +246,17 @@ body {
   transform: translateY(100%);
 }
 
-:is(.scene-two, .empty-shop-dialogue) .name-tag {
+:is(.scene-two, .empty-shop-dialogue, .register-dialogue) .name-tag {
   background-color: #ffe869;
   color: #1a1a1a;
   font-weight: 500;
 }
 
-:is(.scene-two, .empty-shop-dialogue) .dialogue-box {
+:is(.scene-two, .empty-shop-dialogue, .register-dialogue) .dialogue-box {
   background: linear-gradient(90deg, #d8d8d8 0%, #7a7a7a 100%);
 }
 
-:is(.scene-two, .empty-shop-dialogue) .dialogue-text {
+:is(.scene-two, .empty-shop-dialogue, .register-dialogue) .dialogue-text {
   white-space: pre-line;
   color: #111111;
 }
@@ -303,6 +302,17 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.delivery-receipt-hint {
+  position: absolute;
+  inset: auto 1rem 4%;
+  z-index: 3;
+  color: #fff;
+  font-size: clamp(0.85rem, 1.3vw, 1rem);
+  text-align: center;
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
+  pointer-events: none;
 }
 
 .order-bg-layer {
@@ -424,6 +434,49 @@ body {
   height: 100%;
   display: none;
   z-index: 40;
+}
+
+.register-background,
+.register-drawer > img:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.register-opening {
+  position: absolute;
+  inset: 12% 0 0;
+  overflow: hidden;
+}
+
+.register-drawer {
+  position: absolute;
+  left: 10.4%;
+  width: 81.5%;
+  height: 70.7%;
+  transform: translateY(-100%);
+}
+
+.register-results {
+  position: absolute;
+  top: 41.5%;
+  left: 50%;
+  width: min(28.5%, 42vh);
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 10px #fff3a3) drop-shadow(0 0 22px #ffd75c);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .register-results {
+    animation: register-results-glow 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes register-results-glow {
+  to {
+    filter: drop-shadow(0 0 18px #fff6be) drop-shadow(0 0 38px #ffd75c);
+  }
 }
 
 .screen.active {
