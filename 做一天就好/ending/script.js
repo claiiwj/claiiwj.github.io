@@ -10,16 +10,6 @@ function fit() {
 addEventListener("resize", fit);
 fit();
 const SCORE_KEY = "icecream_score";
-const LAYER_POINTS = { poor: 0, good: 1, excellent: 2 };
-
-function layerPoints(rating) {
-  if (typeof rating === "number") {
-    return [0, 1, 2].includes(rating) ? rating : 0;
-  }
-  if (typeof rating !== "string") return 0;
-  const label = rating.trim().toLowerCase();
-  return Object.hasOwn(LAYER_POINTS, label) ? LAYER_POINTS[label] : 0;
-}
 
 function calcStars() {
   let score;
@@ -32,26 +22,7 @@ function calcStars() {
     return 0;
   }
   if (!score || typeof score !== "object" || Array.isArray(score)) return 0;
-
-  const layers = score.stage1?.layers;
-  const layerTotal =
-    Array.isArray(layers) && layers.length === 3
-      ? layers.reduce((total, rating) => total + layerPoints(rating), 0)
-      : 0;
-  const stage1Stars = layerTotal > 5 ? 1 : 0;
-
-  const savedMissing = score.stage2?.missing;
-  const missing =
-    typeof savedMissing === "string" && savedMissing.trim()
-      ? Number(savedMissing)
-      : savedMissing;
-  let stage2Stars = 0;
-  if (Number.isSafeInteger(missing) && missing >= 0) {
-    if (missing <= 1) stage2Stars = 2;
-    else if (missing <= 4) stage2Stars = 1;
-  }
-
-  const stars = stage1Stars + stage2Stars;
+  const stars = calculateFinalIceCreamStars(score);
   try {
     localStorage.setItem(
       "icecream_stars",
@@ -64,10 +35,7 @@ function calcStars() {
 }
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const earned = calcStars();
-const stars = [...document.querySelectorAll(".star")].slice(
-  0,
-  Math.max(earned, 1),
-);
+const stars = [...document.querySelectorAll(".star")].slice(0, earned);
 const stamp = document.querySelector(".stamp");
 const isLearner = earned === 1 || earned === 2;
 const isZeroStar = earned === 0;
@@ -75,14 +43,20 @@ const isGod = earned === 3;
 const reviewCategory = earned >= 3 ? "好評" : earned >= 1 ? "中評" : "差評";
 const reviewTrack = document.getElementById("review-track");
 
-for (let index = 0; index < 10; index++) {
-  const imageIndex = (index % 5) + 1;
+// Alternate customer portraits, including across the loop boundary.
+const reviewOrder = [1, 7, 2, 8, 6, 3, 9, 4, 10, 12, 5, 11];
+const reviewCount = reviewOrder.length;
+reviewTrack.style.setProperty("--review-count", reviewCount);
+reviewTrack.style.setProperty("--review-duration", `${reviewCount * 5}s`);
+
+for (let index = 0; index < reviewCount * 2; index++) {
+  const imageIndex = reviewOrder[index % reviewCount];
   const slide = document.createElement("div");
   const image = document.createElement("img");
   slide.className = "review-slide";
   image.src = `assets/${reviewCategory}_${imageIndex}.png`;
-  image.alt = index < 5 ? `${reviewCategory}第${imageIndex}則` : "";
-  if (index >= 5) slide.setAttribute("aria-hidden", "true");
+  image.alt = index < reviewCount ? `${reviewCategory}第${imageIndex}則` : "";
+  if (index >= reviewCount) slide.setAttribute("aria-hidden", "true");
   slide.append(image);
   reviewTrack.append(slide);
 }
@@ -103,7 +77,7 @@ if (isLearner || isZeroStar) {
 }
 
 const starDropAudio = document.getElementById("starDropAudio");
-stars[0].addEventListener("animationstart", () => {
+stars[0]?.addEventListener("animationstart", () => {
   starDropAudio.play().catch((error) => console.warn("星星掉落音效播放失敗", error));
 }, { once: true });
 stars.forEach((star) => star.classList.add("go"));

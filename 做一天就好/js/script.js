@@ -271,8 +271,8 @@ function typeDialogue(index) {
   isTyping = true;
 
   typingTimer = setInterval(() => {
-    dialogueText.textContent += currentLine.text.charAt(charIndex);
     charIndex++;
+    showDialogueText(currentLine.text.slice(0, charIndex));
 
     if (charIndex >= currentLine.text.length) {
       finishTyping();
@@ -280,16 +280,23 @@ function typeDialogue(index) {
   }, typingSpeed);
 }
 
+function showDialogueText(text) {
+  const chime = "（叮咚）";
+  const justRevealedChime = text.includes(chime) && !dialogueText.textContent.includes(chime);
+  dialogueText.textContent = text;
+  if (justRevealedChime) playStoreChime();
+}
+
 function finishTyping() {
   clearInterval(typingTimer);
-  dialogueText.textContent = dialogues[currentIndex].text;
+  showDialogueText(dialogues[currentIndex].text);
   isTyping = false;
   nextIndicator.classList.add("show");
 }
 
-function animateDialogueEyelids(opening) {
+function animateDialogueEyelids(opening, overlay = dialogueBlink) {
   const openPositions = ["translateY(-100%)", "translateY(100%)"];
-  return Array.from(dialogueBlink.children, (eyelid, index) =>
+  return Array.from(overlay.children, (eyelid, index) =>
     eyelid.animate(
       [{ transform: openPositions[index] }, { transform: "translateY(0)" }],
       {
@@ -360,8 +367,8 @@ const customerOrderSets = [
   {
     flavor: "matcha",
     requiredToppings: { ghost: 3, swimring: 3, blueberry: 2 },
-    dialogue: "給我一個抹茶冰淇淋吧...\n配料?\n三個幽靈、三個游泳圈、兩片藍莓",
-    toppings: "三個幽靈、三個游泳圈、兩片藍莓",
+    dialogue: "給我一個抹茶冰淇淋吧...\n配料?\n三個幽靈、三個游泳圈、兩顆藍莓",
+    toppings: "三個幽靈、三個游泳圈、兩顆藍莓",
   },
   {
     flavor: "strawberry",
@@ -380,6 +387,19 @@ const customerOrderSets = [
 ];
 
 let selectedCustomerOrderIndex = -1;
+let isSecondCustomer = false;
+let isDeliveryOrder = false;
+const completedRoundScores = [];
+
+const deliveryOrder = {
+  flavor: "chocolate",
+  requiredToppings: { cherry: 3, chocostick: 2, flowermarshmallow: 3 },
+  toppings: "三顆櫻桃、兩條脆笛酥、三顆棉花糖",
+};
+
+function getCurrentOrder() {
+  return isDeliveryOrder ? deliveryOrder : customerOrderSets[selectedCustomerOrderIndex];
+}
 
 function chooseCustomerOrder() {
   const availableOrders = customerOrderSets
@@ -390,11 +410,21 @@ function chooseCustomerOrder() {
 }
 
 function getCustomerOrders() {
+  const order = customerOrderSets[selectedCustomerOrderIndex].dialogue;
+  if (isSecondCustomer) {
+    return [
+      "今天老闆又給我生成好的AI圖叫我設計海報\n我真的覺得很心累",
+      "我要大吃冰淇淋!!!!!\n我要每種料都各一個",
+      "什麼!!!你說一個人只能選三種!?!?",
+      `好吧那我要${order.replace(/^給我/, "")}`,
+    ];
+  }
+
   return [
     "老闆您好......\n嗯......你也覺得我看起來很憔悴嗎？\n早上也有人這樣說",
     "我昨天失戀了\n聽說吃甜食可以讓心情變好......\n你有推薦的冰淇淋嗎...",
     "......\n喔......連你都不跟我說話......\n沒關係啊...大家都這樣對我啊......",
-    customerOrderSets[selectedCustomerOrderIndex].dialogue,
+    order,
   ];
 }
 
@@ -408,6 +438,7 @@ const orderNextIndicator = document.getElementById("orderNextIndicator");
 
 let orderIndex = 0;
 let orderCharIndex = 0;
+let currentOrderLine = "";
 let isOrderTyping = false;
 let isOrderReady = false;
 let isOrderFinished = false;
@@ -418,34 +449,65 @@ function playOrderAudio() {
   orderAudio.play().catch((error) => console.warn("點餐音效播放失敗", error));
 }
 
-storeChime.addEventListener("ended", () => {
-  if (!isOrderFinished) playOrderAudio();
-});
+function startOrderMusicAfterChime() {
+  if (!isOrderFinished && !sceneThree.classList.contains("hidden")) playOrderAudio();
+}
+
+function playStoreChime() {
+  storeChime.currentTime = 0;
+  storeChime.play().catch((error) => {
+    console.warn("叮咚音效播放失敗", error);
+    startOrderMusicAfterChime();
+  });
+}
+
+storeChime.addEventListener("ended", startOrderMusicAfterChime);
 
 function transitionToSceneThree() {
   startAudio.pause();
   chooseCustomerOrder();
   sceneThree.classList.remove("hidden");
-  storeChime.play().catch((error) => {
-    console.warn("叮咚音效播放失敗", error);
-    if (!isOrderFinished) playOrderAudio();
-  });
+  if (storeChime.paused) startOrderMusicAfterChime();
 
   setTimeout(() => {
     sceneTwo.classList.add("hidden");
     dialogueInteriorVideo.pause();
-    doorOverlay.classList.add("open");
-
-    setTimeout(() => {
-      customerSpeechWrapper.classList.remove("hidden");
-      isOrderReady = true;
-      typeOrderDialogue(0);
-    }, 950);
+    openDoorsForOrder();
   }, 450);
 }
 
-function typeOrderDialogue(index) {
-  const text = getCustomerOrders()[index];
+function openDoorsForOrder() {
+  doorOverlay.classList.add("open");
+  setTimeout(() => {
+    customerSpeechWrapper.classList.remove("hidden");
+    isOrderReady = true;
+    typeOrderDialogue(getCustomerOrders()[0]);
+  }, 950);
+}
+
+function startSecondCustomer() {
+  isSecondCustomer = true;
+  chooseCustomerOrder();
+  orderIndex = 0;
+  isOrderReady = false;
+  isOrderFinished = false;
+
+  const orderSceneImage = document.getElementById("orderSceneImg");
+  document.getElementById("emptyShopDialogue").hidden = true;
+  doorOverlay.classList.add("reset");
+  doorOverlay.classList.remove("open");
+  orderSceneImage.classList.remove("empty-shop");
+  orderSceneImage.src = "./img/frog.png";
+  orderSceneImage.alt = "青蛙顧客";
+
+  setTimeout(() => {
+    doorOverlay.classList.remove("reset");
+    openDoorsForOrder();
+  }, 450);
+}
+
+function typeOrderDialogue(text) {
+  currentOrderLine = text;
   orderDialogueText.textContent = "";
   orderNextIndicator.classList.remove("show");
 
@@ -464,7 +526,7 @@ function typeOrderDialogue(index) {
 
 function finishOrderTyping() {
   clearInterval(orderTypingTimer);
-  orderDialogueText.textContent = getCustomerOrders()[orderIndex];
+  orderDialogueText.textContent = currentOrderLine;
   isOrderTyping = false;
   orderNextIndicator.classList.add("show");
 }
@@ -477,7 +539,7 @@ sceneThree.addEventListener("click", () => {
   } else {
     orderIndex++;
     if (orderIndex < getCustomerOrders().length) {
-      typeOrderDialogue(orderIndex);
+      typeOrderDialogue(getCustomerOrders()[orderIndex]);
     } else {
       isOrderFinished = true;
       orderNextIndicator.classList.remove("show");
@@ -623,9 +685,7 @@ function startIceCreamGame() {
   if (!scene && typeof THREE !== "undefined") {
     initThreeJS();
   }
-  const orderIdx =
-    selectedCustomerOrderIndex >= 0 ? selectedCustomerOrderIndex : 0;
-  resetGame(customerOrderSets[orderIdx].flavor);
+  resetGame((getCurrentOrder() ?? customerOrderSets[0]).flavor);
 }
 
 startIceCreamBtn.addEventListener("click", startIceCreamGame);
@@ -1324,6 +1384,9 @@ const raycaster = typeof THREE !== "undefined" ? new THREE.Raycaster() : null;
 const pointerNDC = typeof THREE !== "undefined" ? new THREE.Vector2() : null;
 
 const policeAlarmOverlay = document.getElementById("police-alarm-overlay");
+const policeCar = policeAlarmOverlay.querySelector(".police-car-gif");
+const policeCarSource = new URL(policeCar.src);
+let policeAlarmCount = 0;
 const hideStateOverlay = document.getElementById("hide-state-overlay");
 const hideBtn = document.getElementById("hide-btn");
 const serveBtn = document.getElementById("serve-btn");
@@ -1594,10 +1657,7 @@ function initDecorateStage() {
   updateTraySlotStates();
   updateDecorateTimerUI();
 
-  const currentOrder =
-    selectedCustomerOrderIndex >= 0
-      ? customerOrderSets[selectedCustomerOrderIndex]
-      : null;
+  const currentOrder = getCurrentOrder();
   orderReminderText.textContent = currentOrder
     ? `${FLAVORS[currentOrder.flavor].name}冰淇淋 ｜ ${currentOrder.toppings}`
     : "請依客人需求裝飾冰淇淋！";
@@ -1876,8 +1936,11 @@ function triggerPoliceAlarm() {
 
   decorateState.isAlarmActive = true;
   decorateState.isHiding = false;
+  // A new image URL restarts the GIF timeline for each police appearance.
+  policeCarSource.searchParams.set("play", String(++policeAlarmCount));
+  policeCar.src = policeCarSource.href;
   policeAlarmOverlay.classList.remove("hidden");
-  orderAudio.pause();
+  policeFailAlarm.currentTime = 0;
   policeFailAlarm.play().catch((error) => console.warn("警鈴播放失敗", error));
 
   if (decorateState.draggingPreviewMesh && scene) {
@@ -1907,7 +1970,6 @@ function triggerPoliceAlarm() {
     hideStateOverlay.classList.add("hidden");
 
     stopPoliceAlarmAudio();
-    playOrderAudio();
     scheduleNextPoliceAlarm();
   }, 5000);
 }
@@ -1942,7 +2004,6 @@ function stopPoliceAlarmAudio() {
 
 decorateFailRestartBtn.addEventListener("click", () => {
   stopPoliceAlarmAudio();
-  playOrderAudio();
   decorateFailModal.classList.add("hidden");
   startIceCreamGame();
 });
@@ -1955,26 +2016,24 @@ serveBtn.addEventListener("click", (e) => {
 
 async function finishDecoration({ playServeDing = false } = {}) {
   if (!decorateState.isActive) return;
-  if (decorateState.isAlarmActive) {
-    stopPoliceAlarmAudio();
-    if (playServeDing) playOrderAudio();
-  }
+  if (decorateState.isAlarmActive) stopPoliceAlarmAudio();
 
   decorateState.isActive = false;
   clearDecorateTimers();
   policeAlarmOverlay.classList.add("hidden");
   hideStateOverlay.classList.add("hidden");
 
-  const { requiredToppings } = customerOrderSets[selectedCustomerOrderIndex];
+  const { requiredToppings } = getCurrentOrder();
   const missing = Object.entries(requiredToppings).reduce(
     (total, [type, required]) =>
       total + Math.max(0, required - (decorateState.counts[type] || 0)),
     0,
   );
   const score = {
-    stage1: { layers: state.results },
+    stage1: { layers: [...state.results] },
     stage2: { missing },
   };
+  completedRoundScores.push(score);
   const completedModel = {
     rotationY: iceCreamGroup.rotation.y,
     cup: staticCupMesh
@@ -2020,7 +2079,7 @@ async function finishDecoration({ playServeDing = false } = {}) {
   }
   const ending = new URL("./ending/index.html", window.location.href);
   ending.hash = new URLSearchParams({
-    score: JSON.stringify(score),
+    score: JSON.stringify({ rounds: completedRoundScores }),
   }).toString();
   if (playServeDing) {
     serveDing.play().catch((error) => console.warn("出餐音效播放失敗", error));
@@ -2028,8 +2087,138 @@ async function finishDecoration({ playServeDing = false } = {}) {
     serveDing.pause();
   }
 
-  orderAudio.pause();
-  window.location.assign(ending.href);
+  if (isDeliveryOrder) {
+    orderAudio.pause();
+    window.location.assign(ending.href);
+    return;
+  }
+  showCustomerReview(calculateIceCreamStars(score));
+}
+
+function showCustomerReview(earnedStars) {
+  const reviews = isSecondCustomer
+    ? [
+        "這跟我老闆給我的AI圖有什麼區別......",
+        "蛙!這像是我沒有訂閱chat gpt生出來的圖一樣差強人意",
+        "鮮美可口，這是世界上最美味之冰淇淋!!",
+      ]
+    : [
+        "老闆這個冰淇淋完全再次毀了我的一天。",
+        "老闆你累了嗎這不是我要的冰淇淋啊？",
+        "哇賽老闆！這完全是我近期吃到最美味的ice cream！",
+      ];
+  const review = reviews[earnedStars === 3 ? 2 : earnedStars > 0 ? 1 : 0];
+  const reviewBlink = document.getElementById("reviewBlink");
+  const orderSceneImage = document.getElementById("orderSceneImg");
+  const emptyShopImage = new Image();
+  emptyShopImage.src = "./img/shop-after-review.jpeg";
+
+  decorateScreen.classList.remove("active");
+  typeOrderDialogue(review);
+  sceneThree.classList.remove("hidden");
+  sceneThree.style.cursor = "pointer";
+
+  async function advanceReview() {
+    if (isOrderTyping) {
+      finishOrderTyping();
+      return;
+    }
+    sceneThree.removeEventListener("click", advanceReview);
+    reviewBlink.hidden = false;
+    const closing = animateDialogueEyelids(false, reviewBlink);
+    await Promise.all(closing.map((animation) => animation.finished));
+
+    await emptyShopImage.decode().then(() => {
+      orderSceneImage.classList.add("empty-shop");
+      orderSceneImage.src = emptyShopImage.src;
+      orderSceneImage.alt = "顧客離開後的冰淇淋店";
+    }).catch((error) => console.warn("店內場景載入失敗", error));
+    customerSpeechWrapper.classList.add("hidden");
+    const emptyShopDialogue = document.getElementById("emptyShopDialogue");
+    document.getElementById("emptyShopDialogueText").textContent = "";
+    emptyShopDialogue.hidden = false;
+
+    const opening = animateDialogueEyelids(true, reviewBlink);
+    await Promise.all(opening.map((animation) => animation.finished));
+    reviewBlink.hidden = true;
+    [...closing, ...opening].forEach((animation) => animation.cancel());
+
+    if (isSecondCustomer) {
+      await typeEmptyShopDialogue("來算算收銀台有多少錢......\n什麼! 怎麼還有外送訂單!");
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      emptyShopDialogue.hidden = true;
+      const deliveryRabbit = document.getElementById("deliveryRabbit");
+      deliveryRabbit.src = "./img/delivery-rabbit.gif";
+      // The source GIF loops every 1.8 seconds.
+      try {
+        await deliveryRabbit.decode();
+        deliveryRabbit.hidden = false;
+        const deliveryTrumpet = document.getElementById("deliveryTrumpet");
+        deliveryTrumpet.play().then(() => {
+          setTimeout(() => deliveryTrumpet.pause(), 1000);
+        }).catch((error) => console.warn("外送音效播放失敗", error));
+        await new Promise((resolve) => setTimeout(resolve, 1800));
+      } catch (error) {
+        console.warn("外送動畫載入失敗", error);
+      }
+      deliveryRabbit.hidden = true;
+      await dropDeliveryReceipt();
+      return;
+    }
+
+    await typeEmptyShopDialogue("呼終於送走了......來看看收銀台......\n（叮咚）怎麼又有人進來了！");
+    sceneThree.addEventListener("click", startSecondCustomer, { once: true });
+  }
+
+  sceneThree.addEventListener("click", advanceReview);
+}
+
+async function dropDeliveryReceipt() {
+  const receipt = document.getElementById("deliveryReceipt");
+  receipt.hidden = false;
+  await receipt.animate(
+    [
+      { transform: "translateY(-100%)", easing: "ease-in" },
+      { transform: "translateY(0)", offset: 0.72, easing: "ease-out" },
+      { transform: "translateY(-3%)", offset: 0.84, easing: "ease-in" },
+      { transform: "translateY(0)", offset: 0.94, easing: "ease-out" },
+      { transform: "translateY(-0.5%)", offset: 0.97 },
+      { transform: "translateY(0)" },
+    ],
+    { duration: 1400 },
+  ).finished;
+  sceneThree.addEventListener("click", () => {
+    isDeliveryOrder = true;
+    receipt.hidden = true;
+    transitionToIceCreamRules();
+  }, { once: true });
+}
+
+function typeEmptyShopDialogue(text) {
+  const target = document.getElementById("emptyShopDialogueText");
+  const chimePosition = text.indexOf("（叮咚）") + 1;
+  let visibleLength = 0;
+
+  return new Promise((resolve) => {
+    const showText = (length) => {
+      target.textContent = text.slice(0, length);
+      if (visibleLength < chimePosition && length >= chimePosition) {
+        playStoreChime();
+      }
+      visibleLength = length;
+    };
+    const finish = () => {
+      clearInterval(timer);
+      sceneThree.removeEventListener("click", finish);
+      showText(text.length);
+      resolve();
+    };
+    const timer = setInterval(() => {
+      showText(visibleLength + 1);
+      if (visibleLength === text.length) finish();
+    }, typingSpeed);
+    sceneThree.addEventListener("click", finish);
+  });
 }
 
 function updateDecorateTimerUI() {
