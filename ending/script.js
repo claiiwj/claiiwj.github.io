@@ -44,7 +44,10 @@ const reviewCategory = earned >= 3 ? "好評" : earned >= 1 ? "中評" : "差評
 const reviewTrack = document.getElementById("review-track");
 
 // Alternate customer portraits, including across the loop boundary.
-const reviewOrder = [1, 7, 2, 8, 6, 3, 9, 4, 10, 12, 5, 11];
+const reviewOrder = !isZeroStar
+  ? [8, 5, 11, 1, 3, 10, 7, 12, 4, 2, 9, 6]
+  : [11, 4, 8, 6, 2, 12, 3, 9, 7, 1, 10, 5];
+const reviewAssetOffset = isZeroStar ? 24 : isLearner ? 12 : 0;
 const reviewCount = reviewOrder.length;
 reviewTrack.style.setProperty("--review-count", reviewCount);
 reviewTrack.style.setProperty("--review-duration", `${reviewCount * 5}s`);
@@ -54,10 +57,8 @@ for (let index = 0; index < reviewCount * 2; index++) {
   const slide = document.createElement("div");
   const image = document.createElement("img");
   slide.className = "review-slide";
-  const category = earned === 2 && (imageIndex === 6 || imageIndex === 12)
-    ? "二星匿名"
-    : reviewCategory;
-  image.src = `assets/${category}_${imageIndex}.png`;
+  const assetNumber = String(imageIndex + reviewAssetOffset).padStart(2, "0");
+  image.src = `assets/改版遊戲結算畫面-${assetNumber}.png`;
   image.alt = index < reviewCount ? `${reviewCategory}第${imageIndex}則` : "";
   if (index >= reviewCount) slide.setAttribute("aria-hidden", "true");
   slide.append(image);

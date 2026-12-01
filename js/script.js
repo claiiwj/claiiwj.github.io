@@ -7,21 +7,6 @@
 const sceneStart = document.getElementById("sceneStart");
 const startBtn = document.getElementById("startBtn");
 const startVideo = document.getElementById("startVideo");
-const startAudio = document.getElementById("startAudio");
-
-function playStartAudio() {
-  if (startAudio.paused) {
-    startAudio.play().catch((error) => {
-      if (error.name !== "NotAllowedError") {
-        console.warn("開頭音效播放失敗", error);
-      }
-    });
-  }
-}
-
-playStartAudio();
-sceneStart.addEventListener("click", playStartAudio, { capture: true, once: true });
-
 setTimeout(() => {
   startBtn.classList.add("is-ready");
 }, 5000);
@@ -213,7 +198,7 @@ const dialogues = [
   { name: "丘丘鈴", text: "(走進去看看...)" },
   { name: "丘丘鈴", text: "沒有店員嗎???" },
   { name: "丘丘鈴", text: "......如果我偷拿一點點現金...應該不會被發現吧..." },
-  { name: "丘丘鈴", text: "糟糕怎麼突然有客人!?!?!?絕對不能被他發現我是小偷\n（叮咚）" },
+  { name: "丘丘鈴", text: "糟糕怎麼突然有客人!?!?!?絕對不能被他發現我是小偷" },
 ];
 
 const sceneTwo = document.getElementById("sceneTwo");
@@ -270,7 +255,7 @@ function typeDialogue(index) {
 
   typingTimer = setInterval(() => {
     charIndex++;
-    showDialogueText(currentLine.text.slice(0, charIndex));
+    dialogueText.textContent = currentLine.text.slice(0, charIndex);
 
     if (charIndex >= currentLine.text.length) {
       finishTyping();
@@ -278,16 +263,9 @@ function typeDialogue(index) {
   }, typingSpeed);
 }
 
-function showDialogueText(text) {
-  const chime = "（叮咚）";
-  const justRevealedChime = text.includes(chime) && !dialogueText.textContent.includes(chime);
-  dialogueText.textContent = text;
-  if (justRevealedChime) playStoreChime();
-}
-
 function finishTyping() {
   clearInterval(typingTimer);
-  showDialogueText(dialogues[currentIndex].text);
+  dialogueText.textContent = dialogues[currentIndex].text;
   isTyping = false;
   nextIndicator.classList.add("show");
 }
@@ -428,7 +406,6 @@ function getCustomerOrders() {
 
 const sceneThree = document.getElementById("sceneThree");
 const storeChime = document.getElementById("storeChime");
-const orderAudio = document.getElementById("orderAudio");
 const doorOverlay = document.getElementById("doorOverlay");
 const customerSpeechWrapper = document.getElementById("customerSpeechWrapper");
 const orderDialogueText = document.getElementById("orderDialogueText");
@@ -443,29 +420,17 @@ let isOrderFinished = false;
 let orderTypingTimer = null;
 const orderTypingSpeed = 55;
 
-function playOrderAudio() {
-  orderAudio.play().catch((error) => console.warn("點餐音效播放失敗", error));
-}
-
-function startOrderMusicAfterChime() {
-  if (!isOrderFinished && !sceneThree.classList.contains("hidden")) playOrderAudio();
-}
-
 function playStoreChime() {
   storeChime.currentTime = 0;
   storeChime.play().catch((error) => {
     console.warn("叮咚音效播放失敗", error);
-    startOrderMusicAfterChime();
   });
 }
 
-storeChime.addEventListener("ended", startOrderMusicAfterChime);
 
 function transitionToSceneThree() {
-  startAudio.pause();
   chooseCustomerOrder();
   sceneThree.classList.remove("hidden");
-  if (storeChime.paused) startOrderMusicAfterChime();
 
   setTimeout(() => {
     sceneTwo.classList.add("hidden");
@@ -476,6 +441,7 @@ function transitionToSceneThree() {
 
 function openDoorsForOrder() {
   doorOverlay.classList.add("open");
+  playStoreChime();
   setTimeout(() => {
     customerSpeechWrapper.classList.remove("hidden");
     isOrderReady = true;
@@ -2086,7 +2052,6 @@ async function finishDecoration({ playServeDing = false } = {}) {
   }
 
   if (isDeliveryOrder) {
-    orderAudio.pause();
     await showRegisterEnding(ending);
     return;
   }
@@ -2204,7 +2169,7 @@ function showCustomerReview(earnedStars) {
       return;
     }
 
-    await typeEmptyShopDialogue("呼終於送走了......來看看收銀台......\n（叮咚）怎麼又有人進來了！");
+    await typeEmptyShopDialogue("呼終於送走了......來看看收銀台......\n怎麼又有人進來了！");
     sceneThree.addEventListener("click", startSecondCustomer, { once: true });
   }
 
@@ -2225,12 +2190,13 @@ async function dropDeliveryReceipt() {
     ],
     { duration: 1400 },
   ).finished;
-  const hint = document.getElementById("deliveryReceiptHint");
-  hint.hidden = false;
-  sceneThree.addEventListener("click", () => {
+  const confirmButton = document.getElementById("confirmDeliveryReceipt");
+  sceneThree.style.cursor = "default";
+  confirmButton.hidden = false;
+  confirmButton.addEventListener("click", () => {
     isDeliveryOrder = true;
     receipt.hidden = true;
-    hint.hidden = true;
+    confirmButton.hidden = true;
     transitionToIceCreamRules();
   }, { once: true });
 }
@@ -2240,15 +2206,11 @@ function typeEmptyShopDialogue(text) {
 }
 
 function typeSceneDialogue(target, text, skipTarget) {
-  const chimePosition = text.indexOf("（叮咚）") + 1;
   let visibleLength = 0;
 
   return new Promise((resolve) => {
     const showText = (length) => {
       target.textContent = text.slice(0, length);
-      if (visibleLength < chimePosition && length >= chimePosition) {
-        playStoreChime();
-      }
       visibleLength = length;
     };
     const finish = () => {

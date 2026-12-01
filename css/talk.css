@@ -304,15 +304,28 @@ body {
   object-fit: contain;
 }
 
-.delivery-receipt-hint {
+.delivery-receipt-button {
   position: absolute;
-  inset: auto 1rem 4%;
+  left: 50%;
+  bottom: 4%;
   z-index: 3;
-  color: #fff;
-  font-size: clamp(0.85rem, 1.3vw, 1rem);
-  text-align: center;
-  text-shadow: 0 1px 4px #000, 0 0 8px #000;
-  pointer-events: none;
+  transform: translateX(-50%);
+  padding: 0.45em 1.75em;
+  border: 4px solid #e9a8df;
+  border-radius: 0.3em;
+  background: #f9dff5;
+  box-shadow: inset -2px -2px 0 #efc2e9, 3px 4px 5px #37212d66;
+  color: #604954;
+  font-size: clamp(1rem, 2vw, 1.55rem);
+  cursor: pointer;
+}
+
+.delivery-receipt-button:hover {
+  filter: brightness(1.05);
+}
+
+.delivery-receipt-button:active {
+  transform: translateX(-50%) scale(0.97);
 }
 
 .order-bg-layer {

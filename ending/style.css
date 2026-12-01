@@ -33,10 +33,10 @@ body {
   position: absolute;
 }
 .review-carousel {
-  left: 24px;
-  top: 190px;
+  left: 31px;
+  top: 59px;
   width: 461px;
-  height: 790px;
+  height: 958px;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(
     to bottom,
@@ -55,6 +55,7 @@ body {
   z-index: 7;
   pointer-events: none;
 }
+
 .review-track {
   display: flex;
   flex-direction: column;
